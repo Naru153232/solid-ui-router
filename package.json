@@ -1,0 +1,53 @@
+{
+  "name": "solid-overlay-router",
+  "version": "0.1.0",
+  "description": "Browser router for SolidJS with nested layouts, overlays and route preloading",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Naru153232/solid-overlay-router.git"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "scripts": {
+    "build": "vite build && tsc --emitDeclarationOnly",
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.0"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "solid-js": "^1.9.21",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-plugin-solid": "^2.11.17",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "solid-js",
+    "solidjs",
+    "router",
+    "overlay"
+  ],
+  "license": "MIT",
+  "author": "Naru153232",
+  "homepage": "https://github.com/Naru153232/solid-overlay-router#readme",
+  "bugs": {
+    "url": "https://github.com/Naru153232/solid-overlay-router/issues"
+  }
+}
