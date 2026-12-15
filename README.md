@@ -1,4 +1,4 @@
-# solid-overlay-router
+# solid-ui-router
 
 A browser router for SolidJS that gives overlays their own URLs while keeping the underlying page mounted.
 
@@ -15,10 +15,10 @@ Open a photo, share its URL, and close it without losing the search text you ent
 Use SolidJS 1.9 or later in the 1.x series and a browser build that supports ES modules. This package does not support React or server-side rendering.
 
 ```sh
-npm install solid-overlay-router
+npm install solid-ui-router
 ```
 
-To try the package before its first npm release, follow the [local installation instructions](https://github.com/Naru153232/solid-overlay-router/blob/main/CONTRIBUTING.md#test-the-package-in-an-app).
+To test a local build, follow the [local installation instructions](https://github.com/Naru153232/solid-ui-router/blob/main/CONTRIBUTING.md#test-the-package-in-an-app).
 
 ## Your first overlay
 
@@ -28,8 +28,8 @@ Paste this example into `App.tsx` in a SolidJS app. Type into the search field, 
 import { onMount } from "solid-js";
 import {
     Routes, Page, Overlay, navigate, replaceNavigate, useParams, useQueryParams,
-} from "solid-overlay-router";
-import "solid-overlay-router/styles.css";
+} from "solid-ui-router";
+import "solid-ui-router/styles.css";
 
 function Photos() {
     return (
@@ -127,8 +127,8 @@ Configure your server to serve the app’s `index.html` for route URLs such as `
 
 ## Contributing
 
-See the [development guide](https://github.com/Naru153232/solid-overlay-router/blob/main/CONTRIBUTING.md) for setup, tests, and local package installation.
+See the [development guide](https://github.com/Naru153232/solid-ui-router/blob/main/CONTRIBUTING.md) for setup, tests, and local package installation.
 
 ## License
 
-[MIT](https://github.com/Naru153232/solid-overlay-router/blob/main/LICENSE)
+[MIT](https://github.com/Naru153232/solid-ui-router/blob/main/LICENSE)

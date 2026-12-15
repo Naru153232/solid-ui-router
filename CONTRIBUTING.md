@@ -1,4 +1,4 @@
-# Contributing to solid-overlay-router
+# Contributing to solid-ui-router
 
 ## Set up the project
 
@@ -30,7 +30,7 @@ For a bug fix, add a regression test that starts at the affected URL and reprodu
 ## Test the package in an app
 
 1. Run `npm pack` in the repository root to build the package and create a `.tgz` archive.
-2. In your SolidJS app, run `npm install /path/to/solid-overlay-router-0.1.0.tgz` using the actual archive path.
+2. In your SolidJS app, run `npm install /path/to/solid-ui-router-0.1.0.tgz` using the actual archive path.
 3. Try the [README example](./README.md#your-first-overlay). Open the photo from the gallery and then load its URL directly in a new tab.
 
 Keep the generated `dist/` directory and `.tgz` archive out of version control.

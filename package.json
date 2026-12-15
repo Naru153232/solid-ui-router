@@ -1,10 +1,10 @@
 {
-  "name": "solid-overlay-router",
+  "name": "solid-ui-router",
   "version": "0.1.0",
   "description": "Browser router for SolidJS with nested layouts, overlays and route preloading",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Naru153232/solid-overlay-router.git"
+    "url": "git+https://github.com/Naru153232/solid-ui-router.git"
   },
   "type": "module",
   "files": [
@@ -46,8 +46,8 @@
   ],
   "license": "MIT",
   "author": "Naru153232",
-  "homepage": "https://github.com/Naru153232/solid-overlay-router#readme",
+  "homepage": "https://github.com/Naru153232/solid-ui-router#readme",
   "bugs": {
-    "url": "https://github.com/Naru153232/solid-overlay-router/issues"
+    "url": "https://github.com/Naru153232/solid-ui-router/issues"
   }
 }
