@@ -1,28 +1,28 @@
 # solid-overlay-router
 
-SolidJS のページを開いたまま、詳細画面に専用の URL を割り当てられるブラウザ向けルーターです。写真一覧で入力した検索条件を保ちながら、写真の詳細だけを開いたり閉じたりできます。
+A browser router for SolidJS that gives overlays their own URLs while keeping the underlying page mounted.
 
-| URL | 表示 |
+Open a photo, share its URL, and close it without losing the search text you entered in the gallery. Opening the link in a new tab renders both the gallery and the photo.
+
+| URL | What you see |
 | --- | --- |
-| `/photos` | 写真一覧 |
-| `/photos/42` | 一覧の上に写真 42 の詳細を表示 |
-| `/photos/42?tab=info` | 同じ詳細画面でクエリを参照 |
+| `/photos` | The gallery |
+| `/photos/42` | Photo 42 in a dialog over the gallery |
+| `/photos/42?tab=info` | The same dialog with `info` selected |
 
-詳細の URL を直接開いた場合も、親の一覧ページを一緒に表示します。
+## Installation
 
-## インストール
-
-SolidJS 1.9 以降の 1.x とブラウザ向けの ES モジュール環境を使用します。React と SSR には対応していません。
+Use SolidJS 1.9 or later in the 1.x series and a browser build that supports ES modules. This package does not support React or server-side rendering.
 
 ```sh
 npm install solid-overlay-router
 ```
 
-npm 公開前に試す場合は、[開発ガイド](https://github.com/Naru153232/solid-overlay-router/blob/main/CONTRIBUTING.md) の手順でローカルパッケージを作成できます。
+To try the package before its first npm release, follow the [local installation instructions](https://github.com/Naru153232/solid-overlay-router/blob/main/CONTRIBUTING.md#test-the-package-in-an-app).
 
-## 最初のオーバーレイ
+## Your first overlay
 
-SolidJS アプリの `App.tsx` に次の例を貼り付けてください。一覧の入力欄に文字を入れ、詳細を開いてから閉じると、入力内容が残ることを確認できます。
+Paste this example into `App.tsx` in a SolidJS app. Type into the search field, open the photo, then press Escape. The gallery keeps your search text because it stays mounted throughout the transition.
 
 ```tsx
 import { onMount } from "solid-js";
@@ -34,10 +34,10 @@ import "solid-overlay-router/styles.css";
 function Photos() {
     return (
         <main>
-            <h1>写真一覧</h1>
-            <label>検索語 <input type="search" /></label>
+            <h1>Photos</h1>
+            <label>Search <input type="search" /></label>
             <button onClick={() => navigate("/photos/:id", { id: "42" }, { tab: "info" })}>
-                写真 42 を開く
+                Open photo 42
             </button>
         </main>
     );
@@ -53,9 +53,9 @@ function Photo() {
     return (
         <dialog ref={dialog} aria-labelledby="photo-title"
             onClose={() => replaceNavigate("/photos")}>
-            <h2 id="photo-title">写真 {params.id}</h2>
-            <p>表示中のタブは {query.tab ?? "preview"} です。</p>
-            <button onClick={() => dialog.close()}>閉じる</button>
+            <h2 id="photo-title">Photo {params.id}</h2>
+            <p>Current tab: {query.tab ?? "preview"}</p>
+            <button onClick={() => dialog.close()}>Close</button>
         </dialog>
     );
 }
@@ -71,55 +71,64 @@ export default function App() {
 }
 ```
 
-`Overlay` が URL と表示を管理し、上の例ではブラウザ標準の `dialog` がフォーカスと Escape キーを扱います。直接リンクから開いた人も一覧へ戻れるよう、閉じるときは `replaceNavigate` を使っています。標準の読み込み・エラー表示の CSS は任意です。
+The router decides when to render the overlay. The native `<dialog>` handles focus and Escape. Closing the dialog calls `replaceNavigate("/photos")` so visitors who opened a shared link can return to the gallery even without a previous history entry.
 
-## ルートの定義
+The optional CSS import styles the built-in loading and error messages.
 
-アプリに `Routes` を1つ配置してください。ページとパラメータの登録先はアプリ全体で共有されます。
+## Route components
 
-| コンポーネント | 動作 |
+Mount one `Routes` component per app. The route registry and parameter stores are shared across the app.
+
+| Component | Behavior |
 | --- | --- |
-| `Routes` | `initialPath` を指定すると、ルート URL の `/` を指定先に置き換えます。 |
-| `Page` | `path` に一致した `component` を表示します。子のパスは親のパスに連結します。 |
-| `Overlay` | 親ページを残して、子の URL に対応するコンポーネントを表示します。 |
-| `Layout` | 配下のページを共通のコンポーネントで囲みます。レイアウト内で `props.children` を表示してください。 |
-| `Navigate` | マウント時に `href` へ移動します。 |
+| `Routes` | Replaces `/` with `initialPath` when provided. |
+| `Page` | Renders `component` when the URL matches `path`. Child paths extend the parent path. |
+| `Overlay` | Renders a component at a child URL while keeping the parent page mounted. |
+| `Layout` | Wraps descendant pages in a shared component. Render `props.children` inside the layout. |
+| `Navigate` | Navigates to `href` on mount. |
 
-パスはセグメント単位で照合します。`photos/:id` と `photos/new` のように複数のパターンが一致する場合、後に宣言したものが優先されます。未登録の URL には自動で 404 ページを表示しません。
+The router matches paths one segment at a time. If two page patterns match, the later declaration wins. For example, declare `photos/new` after `photos/:id` to give the static route priority. Unmatched URLs have no built-in 404 page.
 
-## 履歴とパラメータ
+## Navigation and parameters
 
-| 関数 | 用途 |
+| API | Behavior |
 | --- | --- |
-| `navigate(path, params?, query?)` | ルートを起点に移動し、履歴を追加 |
-| `replaceNavigate(path, params?, query?)` | ルートを起点に移動し、現在の履歴を置換 |
-| `push(path, params?, query?)` / `replace(...)` | 現在のパスを基準に履歴を追加・置換。例として `/photos/view/42` で `replace("view/43")` を呼ぶと `/photos/view/43` になります。 |
-| `back()` | ブラウザの履歴を1つ戻す |
-| `usePathname()` | クエリを含む現在のパスを取得 |
-| `useParams()` / `useQueryParams()` | 表示中の画面のパス引数・クエリを取得 |
-| `useIsActive()` | アクティブ状態を返す関数を取得。オーバーレイの表示中、親ページの関数は `false` を返します。 |
+| `navigate(path, params?, query?)` | Resolves from the site root and adds a history entry. |
+| `replaceNavigate(path, params?, query?)` | Resolves from the site root and replaces the current entry. |
+| `push(path, params?, query?)` / `replace(...)` | Adds or replaces an entry relative to the current path. From `/photos/view/42`, calling `replace("view/43")` takes you to `/photos/view/43`. |
+| `back()` | Goes back one entry in browser history. |
+| `usePathname()` | Returns the current path, including the query string. |
+| `useParams()` / `useQueryParams()` | Returns a reactive store of path or query parameters for the displayed route. |
+| `useIsActive()` | Returns an accessor. On the parent page, it returns `false` while an overlay is open. |
 
-更新を追跡するには、`const params = useParams()` として JSX 内で `params.id` を参照します。パス引数は URL エンコードされたままです。クエリで同じキーが複数回指定されると最後の値を使います。
+Read properties in JSX to track changes, as in `const params = useParams()` followed by `{params.id}`. Path parameters stay URL-encoded. If a query key appears more than once, the last value wins.
 
-## 読み込み失敗と再試行
+## Preloading and retries
 
-遷移先のコンポーネントが `preload()` を持つ場合、読み込みが完了するまで直前の画面とパラメータを維持します。連続して移動したときは最新の遷移だけが反映されます。
+When a destination component exposes `preload()`, the router keeps the current page and its parameters in place until loading finishes. If you navigate again while a request is pending, only the latest navigation can update the view.
 
-失敗時には標準のメッセージと再試行ボタンを表示します。`errorFallback` で表示を差し替えられます。
+If preloading fails, the router displays a message and a retry button. The built-in messages are in Japanese. Pass an `errorFallback` component to customize the error screen.
 
 ```tsx
-<Routes errorFallback={({ retry }) => (
-    <button type="button" onClick={retry}>読み込みに失敗しました。再試行する</button>
-)}>
+<Routes
+    errorFallback={({ retry }) => (
+        <button type="button" onClick={retry}>Could not load this page. Try again</button>
+    )}
+>
     <Page path="/photos" component={Photos} />
 </Routes>
 ```
 
-`retry` は事前読み込みを再度試みます。失敗した Promise をコンポーネントが保持している場合、ページの再読み込みが必要なことがあります。描画中の例外には SolidJS の `ErrorBoundary` を使用してください。
+Calling `retry` runs the preload step again. If a component caches a rejected promise, you may need to reload the page. Use SolidJS’s `ErrorBoundary` for errors thrown during rendering.
 
-## 配信と開発
+## Deployment
 
-直接リンクや再読み込みに対応するため、配信サーバーでアプリの各 URL に同じ `index.html` を返すよう設定してください。
+Configure your server to serve the app’s `index.html` for route URLs such as `/photos/42`. This lets visitors open shared links and refresh the page directly.
 
-- [開発ガイドとテスト手順](https://github.com/Naru153232/solid-overlay-router/blob/main/CONTRIBUTING.md)
-- [MIT License](https://github.com/Naru153232/solid-overlay-router/blob/main/LICENSE)
+## Contributing
+
+See the [development guide](https://github.com/Naru153232/solid-overlay-router/blob/main/CONTRIBUTING.md) for setup, tests, and local package installation.
+
+## License
+
+[MIT](https://github.com/Naru153232/solid-overlay-router/blob/main/LICENSE)

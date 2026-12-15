@@ -1,30 +1,36 @@
-# 開発ガイド
+# Contributing to solid-overlay-router
 
-Node.js 24 と npm を使用します。リポジトリを取得したら、ルートで次のコマンドを実行してください。
+## Set up the project
+
+Use Node.js 24 and npm. From the repository root, run the following commands.
 
 ```sh
 npm ci
 npm run check
 ```
 
-`check` は型チェック、Vitest と jsdom によるテスト、ES モジュール・型定義・CSS のビルドを順番に実行します。テストだけを実行する場合は `npm test` を使います。
+The check script runs TypeScript, executes the Vitest suite in jsdom, and builds the ES module, type declarations, and CSS. Run `npm test` to execute just the tests.
 
-## ファイルの役割
+## Project structure
 
-| 場所 | 役割 |
+| Path | Responsibility |
 | --- | --- |
-| `src/index.ts` | 利用者に公開する API |
-| `src/router.tsx` | 遷移先を決め、準備が完了した画面とパラメータを反映 |
-| `src/routeRegistration.tsx`, `src/store.ts` | ページ、レイアウト、オーバーレイの登録と解除 |
-| `src/history.ts`, `src/match.ts`, `src/utils.ts` | 履歴の更新、URL の照合、パスの正規化 |
-| `src/routeTransition.ts` | 事前読み込み、重複リクエストの共有、古い結果の破棄 |
-| `src/routeView.tsx`, `src/styles.module.css` | 画面、読み込み中の表示、再試行ボタン |
-| `tests/` | 画面遷移とライフサイクルの回帰テスト |
+| `src/index.ts` | Public exports |
+| `src/router.tsx` | Resolves destinations and updates the view and parameters together |
+| `src/routeRegistration.tsx`, `src/store.ts` | Registers and removes pages, layouts, and overlays |
+| `src/history.ts`, `src/match.ts`, `src/utils.ts` | Updates browser history, matches URLs, and normalizes paths |
+| `src/routeTransition.ts` | Preloads components, shares pending requests, and discards stale results |
+| `src/routeView.tsx`, `src/styles.module.css` | Renders layouts, pages, loading states, and retry controls |
+| `tests/` | Navigation and lifecycle regression tests |
 
-## 変更の確認
+## Test a change
 
-不具合の修正では、再現する URL と操作手順をテストに加えてください。遷移処理を変更した場合は、読み込み中に別の画面へ移ったとき、戻る操作をしたとき、親ページを維持したときの挙動も確認してください。
+For a bug fix, add a regression test that starts at the affected URL and reproduces the navigation sequence. For transition changes, check that navigating away during a pending request ignores stale results, browser history works, and opening an overlay preserves the parent page.
 
-## 配布物をアプリで試す
+## Test the package in an app
 
-`npm pack` はビルド後に配布用の `.tgz` を生成します。SolidJS アプリのディレクトリで `npm install /path/to/solid-overlay-router-0.1.0.tgz` のように実際のパスを指定し、README の例を試せます。生成される `dist/` と `.tgz` はコミット対象外です。
+1. Run `npm pack` in the repository root to build the package and create a `.tgz` archive.
+2. In your SolidJS app, run `npm install /path/to/solid-overlay-router-0.1.0.tgz` using the actual archive path.
+3. Try the [README example](./README.md#your-first-overlay). Open the photo from the gallery and then load its URL directly in a new tab.
+
+Keep the generated `dist/` directory and `.tgz` archive out of version control.
