@@ -1,6 +1,6 @@
 import { it, expect, afterEach, vi } from "vitest";
-import { render } from "solid-js/web";
-import { createSignal, onCleanup } from "solid-js";
+import { render } from "@solidjs/web";
+import { createSignal, flush, onCleanup } from "solid-js";
 import {
     Routes,
     Page,
@@ -18,6 +18,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => {
     stop();
     navigate("/");
+    flush();
 });
 it("redirect, same page updates, overlay and history", async () => {
     let mounts = 0;
@@ -48,13 +49,17 @@ it("redirect, same page updates, overlay and history", async () => {
         ),
         root,
     );
+    flush();
     expect(root.querySelector("section p")?.textContent).toBe("1--true");
     navigate("/a/2?x=test");
+    flush();
     expect(root.textContent).toBe("2-test-true");
     navigate("/a/2/view/3");
+    flush();
     expect(root.textContent).toBe("2--false3");
     history.replaceState({}, "", "/a/2?x=back");
     window.dispatchEvent(new PopStateEvent("popstate"));
+    flush();
     expect(root.textContent).toBe("2-back-true");
     expect(mounts).toBe(1);
 });
@@ -64,6 +69,7 @@ it("late load cannot overwrite newer selection, reuses request", async () => {
         preload: vi.fn(() => new Promise<void>((r) => (resolve = r))),
     });
     navigate("/fast/1");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -79,15 +85,20 @@ it("late load cannot overwrite newer selection, reuses request", async () => {
         ),
         root,
     );
+    flush();
     navigate("/slow");
+    flush();
     navigate("/slow?q=2");
+    flush();
     await tick();
     expect(root.textContent).toBe("1");
     navigate("/fast/3");
+    flush();
     resolve();
     await tick();
     expect(root.textContent).toBe("3");
     navigate("/slow");
+    flush();
     expect(root.textContent).toBe("slow");
     expect(slow.preload).toHaveBeenCalledTimes(1);
 });
@@ -96,6 +107,7 @@ it("failure and retry", async () => {
         preload: vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(1),
     });
     navigate("/retry");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -104,6 +116,7 @@ it("failure and retry", async () => {
         ),
         root,
     );
+    flush();
     expect(root.querySelector("[role=status]")).toBeTruthy();
     await tick();
     root.querySelector("button")!.click();
@@ -113,6 +126,7 @@ it("failure and retry", async () => {
 it("unregisters removed routes", () => {
     const [show, set] = createSignal(true);
     navigate("/temp");
+    flush();
     const disposed = vi.fn();
     stop = render(
         () => (
@@ -130,13 +144,17 @@ it("unregisters removed routes", () => {
         ),
         root,
     );
+    flush();
     set(false);
+    flush();
     expect(disposed).toHaveBeenCalledOnce();
     stop();
-    expect(routes.length).toBe(0);
+    flush();
+    expect(routes().length).toBe(0);
 });
 it("incoming page reads committed parameters on mount", () => {
     navigate("/start");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -146,11 +164,14 @@ it("incoming page reads committed parameters on mount", () => {
         ),
         root,
     );
+    flush();
     navigate("/end/123?q=value");
+    flush();
     expect(root.textContent).toBe("123-value");
 });
 it("overlay direct link and query updates", () => {
     navigate("/posts/1/comments/2?sort=old");
+    flush();
     const Parent = () => {
         const p = useParams();
         return <p>{p.post}</p>;
@@ -174,8 +195,10 @@ it("overlay direct link and query updates", () => {
         ),
         root,
     );
+    flush();
     expect(root.textContent).toBe("12-old");
     navigate("/posts/1/comments/2?sort=new");
+    flush();
     expect(root.textContent).toBe("12-new");
 });
 it("a disposed router cannot update the next router", async () => {
@@ -184,6 +207,7 @@ it("a disposed router cannot update the next router", async () => {
         preload: () => new Promise<void>((r) => (resolve = r)),
     });
     navigate("/old/old");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -192,10 +216,13 @@ it("a disposed router cannot update the next router", async () => {
         ),
         root,
     );
+    flush();
     await tick();
     stop();
-    expect(routes.length).toBe(0);
+    flush();
+    expect(routes().length).toBe(0);
     navigate("/new/new");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -210,6 +237,7 @@ it("a disposed router cannot update the next router", async () => {
         ),
         root,
     );
+    flush();
     resolve();
     await tick();
     expect(root.textContent).toBe("new");
@@ -220,6 +248,7 @@ it("obsolete failure does not affect later navigation", async () => {
         preload: () => new Promise<void>((_, r) => (reject = r)),
     });
     navigate("/later");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -229,8 +258,10 @@ it("obsolete failure does not affect later navigation", async () => {
         ),
         root,
     );
+    flush();
     await tick();
     navigate("/now");
+    flush();
     reject(Error());
     await tick();
     expect(root.textContent).toBe("now");
@@ -239,6 +270,7 @@ it("obsolete failure does not affect later navigation", async () => {
 it("unknown paths preserve the previous page until unregistration", () => {
     let mounts = 0;
     navigate("/known");
+    flush();
     stop = render(
         () => (
             <Routes>
@@ -253,8 +285,11 @@ it("unknown paths preserve the previous page until unregistration", () => {
         ),
         root,
     );
+    flush();
     navigate("/unknown");
+    flush();
     navigate("/known");
+    flush();
     expect(mounts).toBe(1);
 });
 it("passes preload errors and retry to a custom fallback", async () => {
@@ -263,6 +298,7 @@ it("passes preload errors and retry to a custom fallback", async () => {
         preload: vi.fn().mockRejectedValueOnce(reason).mockResolvedValue(1),
     });
     navigate("/offline");
+    flush();
     stop = render(
         () => (
             <Routes
@@ -275,6 +311,7 @@ it("passes preload errors and retry to a custom fallback", async () => {
         ),
         root,
     );
+    flush();
     await tick();
     expect(root.querySelector("[role=alert]")?.textContent).toBe("Error: offline");
     root.querySelector("button")!.click();

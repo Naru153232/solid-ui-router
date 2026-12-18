@@ -5,13 +5,13 @@ import {
     createEffect,
     createSignal,
     type Component,
-    type JSXElement,
+    type Element as JSXElement,
     Show,
-    onMount,
+    onSettled,
     untrack,
+    createStore,
 } from "solid-js";
-import { Dynamic } from "solid-js/web";
-import { createStore, reconcile } from "solid-js/store";
+import { Dynamic } from "@solidjs/web";
 
 import { routes, type RouteMatch } from "./store";
 import { usePathname, navigate, replaceNavigate } from "./history";
@@ -38,8 +38,20 @@ const [queryStore, setQueryStore] = createStore<Record<string, string>>({});
 const QueryContext = createContext<Record<string, string>>(queryStore);
 export const useQueryParams = (): Record<string, string> => useContext(QueryContext);
 
+/** Replaces every key in a flat record, updating only the keys whose values change. */
+function replaceEntries(next: Record<string, string>) {
+    return (draft: Record<string, string>): void => {
+        for (const key of Object.keys(draft)) {
+            if (!(key in next)) delete draft[key];
+        }
+        for (const [key, value] of Object.entries(next)) {
+            if (draft[key] !== value) draft[key] = value;
+        }
+    };
+}
+
 export function Navigate(props: { href: string }): JSXElement {
-    onMount(() => {
+    onSettled(() => {
         navigate(props.href);
     });
 
@@ -55,27 +67,29 @@ export function Routes(props: {
     const location = createMemo(() => usePathname().split("?"));
     const path = createMemo(() => location()[0]);
 
-    onMount(() => setHasRegistered(true));
+    onSettled(() => {
+        setHasRegistered(true);
+    });
 
     // Initial Redirect
-    createEffect(() => {
-        if (!hasRegistered() || !props.initialPath) {
-            return;
-        }
+    createEffect(
+        () => (hasRegistered() && props.initialPath ? { currentPath: path(), initialPath: props.initialPath } : null),
+        (redirect) => {
+            if (!redirect) return;
 
-        const currentPath = path();
-        const targetPath = normalizePath(props.initialPath);
+            const targetPath = normalizePath(redirect.initialPath);
 
-        if ((currentPath === "/" || currentPath === "") && targetPath !== "/") {
-            replaceNavigate(targetPath);
-        }
-    });
+            if ((redirect.currentPath === "/" || redirect.currentPath === "") && targetPath !== "/") {
+                replaceNavigate(targetPath);
+            }
+        },
+    );
 
     // Only a committed page can serve as the background of an overlay.
     const [activePage, setActivePage] = createSignal<RouteMatch | null>(null);
     const matches = createMemo(() => {
         if (!hasRegistered()) return { page: null, overlay: null };
-        return matchRoutes(routes, path(), untrack(activePage));
+        return matchRoutes(routes(), path(), untrack(activePage));
     });
     const destination = () => ({ ...matches(), queryString: location()[1] ?? "" });
     type Destination = ReturnType<typeof destination>;
@@ -91,18 +105,18 @@ export function Routes(props: {
     // Publish parameters before the new component reads them during initialization.
     function commit({ page, overlay, queryString }: Destination) {
         const previous = activePage();
-        const current = page ?? (previous && isRegistered(routes, previous) ? previous : null);
+        const current = page ?? (previous && isRegistered(routes(), previous) ? previous : null);
         setActivePage(current);
 
-        setQueryStore(reconcile(Object.fromEntries(new URLSearchParams(queryString))));
-        setParamsStore(reconcile({ ...current?.params, ...overlay?.params }));
+        setQueryStore(replaceEntries(Object.fromEntries(new URLSearchParams(queryString))));
+        setParamsStore(replaceEntries({ ...current?.params, ...overlay?.params }));
     }
 
     const transition = createRouteTransition(destination, prepare, commit);
     const activeOverlay = () => transition.data()?.overlay;
 
     return (
-        <RouteErrorContext.Provider
+        <RouteErrorContext
             value={{
                 get error() {
                     return transition.error();
@@ -113,12 +127,10 @@ export function Routes(props: {
                 retry: transition.retry,
             }}
         >
-            <QueryContext.Provider value={queryStore}>
-                <ParamsContext.Provider value={paramsStore}>
+            <QueryContext value={queryStore}>
+                <ParamsContext value={paramsStore}>
                     <div style={{ display: "none" }} aria-hidden="true">
-                        <IsActiveContext.Provider value={() => false}>
-                            {props.children}
-                        </IsActiveContext.Provider>
+                        <IsActiveContext value={() => false}>{props.children}</IsActiveContext>
                     </div>
 
                     <Show when={hasRegistered()}>
@@ -134,7 +146,7 @@ export function Routes(props: {
                                     style={{
                                         display: transition.data()?.page ? "block" : "none",
                                     }}
-                                    aria-busy={transition.pending()}
+                                    aria-busy={transition.pending() ? "true" : "false"}
                                 >
                                     <RenderBranch
                                         layouts={page().layouts}
@@ -147,14 +159,14 @@ export function Routes(props: {
 
                         <Show when={activeOverlay()}>
                             {(overlay) => (
-                                <IsActiveContext.Provider value={() => true}>
+                                <IsActiveContext value={() => true}>
                                     <Dynamic component={overlay().component} />
-                                </IsActiveContext.Provider>
+                                </IsActiveContext>
                             )}
                         </Show>
                     </Show>
-                </ParamsContext.Provider>
-            </QueryContext.Provider>
-        </RouteErrorContext.Provider>
+                </ParamsContext>
+            </QueryContext>
+        </RouteErrorContext>
     );
 }

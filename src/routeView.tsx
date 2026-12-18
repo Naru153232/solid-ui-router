@@ -4,9 +4,9 @@ import {
     Show,
     useContext,
     type Component,
-    type JSXElement,
+    type Element as JSXElement,
 } from "solid-js";
-import { Dynamic } from "solid-js/web";
+import { Dynamic } from "@solidjs/web";
 import type { RouteComponent } from "./store";
 import styles from "./styles.module.css";
 
@@ -18,11 +18,13 @@ export type RouteErrorProps = {
     retry: () => void;
 };
 
+// A null default keeps RouteError usable outside Routes (default-less contexts throw in Solid 2).
 export const RouteErrorContext = createContext<
-    RouteErrorProps & {
-        fallback?: Component<RouteErrorProps>;
-    }
->();
+    | (RouteErrorProps & {
+          fallback?: Component<RouteErrorProps>;
+      })
+    | null
+>(null);
 
 function RouteContent(props: { component: RouteComponent }): JSXElement {
     const routeError = useContext(RouteErrorContext);
@@ -67,9 +69,9 @@ export function RenderBranch(props: {
     isActive: () => boolean;
 }): JSXElement {
     return (
-        <IsActiveContext.Provider value={props.isActive}>
+        <IsActiveContext value={props.isActive}>
             <RenderRouteLevel layouts={props.layouts} component={props.component} depth={0} />
-        </IsActiveContext.Provider>
+        </IsActiveContext>
     );
 }
 
@@ -90,8 +92,7 @@ export function RouteError(props: { standalone?: boolean }): JSXElement {
 
     return (
         <div
-            class={styles.error}
-            classList={{ [styles.standalone]: props.standalone }}
+            class={[styles.error, { [styles.standalone]: props.standalone }]}
             data-route-error
             role="alert"
         >

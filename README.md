@@ -12,10 +12,10 @@ Open a photo, share its URL, and close it without losing the search text you ent
 
 ## Installation
 
-Use SolidJS 1.9 or later in the 1.x series and a browser build that supports ES modules. This package does not support React or server-side rendering.
+Use SolidJS 2.0 or later (`solid-js` and `@solidjs/web`) and a browser build that supports ES modules. Version 0.1 supports SolidJS 1.9. This package does not support React or server-side rendering.
 
 ```sh
-npm install solid-ui-router
+npm install solid-ui-router solid-js @solidjs/web
 ```
 
 To test a local build, follow the [local installation instructions](https://github.com/Naru153232/solid-ui-router/blob/main/CONTRIBUTING.md#test-the-package-in-an-app).
@@ -25,7 +25,7 @@ To test a local build, follow the [local installation instructions](https://gith
 Paste this example into `App.tsx` in a SolidJS app. Type into the search field, open the photo, then press Escape. The gallery keeps your search text because it stays mounted throughout the transition.
 
 ```tsx
-import { onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import {
     Routes, Page, Overlay, navigate, replaceNavigate, useParams, useQueryParams,
 } from "solid-ui-router";
@@ -48,7 +48,7 @@ function Photo() {
     const query = useQueryParams();
     let dialog!: HTMLDialogElement;
 
-    onMount(() => dialog.showModal());
+    onSettled(() => dialog.showModal());
 
     return (
         <dialog ref={dialog} aria-labelledby="photo-title"

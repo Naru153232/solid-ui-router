@@ -1,4 +1,4 @@
-import { batch, createEffect, createSignal, onCleanup, untrack, type Accessor } from "solid-js";
+import { createEffect, createSignal, onCleanup, untrack, type Accessor } from "solid-js";
 
 import type { RouteComponent } from "./store";
 
@@ -60,18 +60,15 @@ export function createRouteTransition<T>(
 
         const commit = (): void => {
             if (requestGeneration !== generation) return;
-            batch(() => {
-                onCommit?.(next);
-                setData(() => next);
-                setPending(false);
-            });
+            // Writes are batched until the next flush, so the commit lands as one update.
+            onCommit?.(next);
+            setData(() => next);
+            setPending(false);
         };
         const fail = (reason: unknown): void => {
             if (requestGeneration !== generation) return;
-            batch(() => {
-                setError(() => reason ?? new Error("Route preload failed"));
-                setPending(false);
-            });
+            setError(() => reason ?? new Error("Route preload failed"));
+            setPending(false);
         };
 
         try {
@@ -88,10 +85,8 @@ export function createRouteTransition<T>(
         }
     };
 
-    createEffect(() => {
-        const next = source();
-        untrack(() => load(next));
-    });
+    // The compute phase tracks the destination; the apply phase runs untracked.
+    createEffect(source, (next) => load(next));
     onCleanup(() => {
         generation += 1;
     });
